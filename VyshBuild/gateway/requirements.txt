@@ -1,0 +1,6 @@
+fastapi==0.165.2
+uvicorn==0.56.0
+httpx==0.29.0
+jinja2==3.1.6
+python-multipart==0.0.34
+fastapi-offline==1.7.7

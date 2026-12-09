@@ -1,0 +1,4 @@
+-r gateway/requirements.txt
+-r file_store/requirements.txt
+-r file_analysis/requirements.txt
+pytest==9.2.0

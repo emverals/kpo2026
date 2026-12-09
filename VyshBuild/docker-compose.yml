@@ -1,0 +1,72 @@
+name: vyshbuild
+
+services:
+  file-store:
+    build: ./file_store
+    container_name: vyshbuild-file-store
+    environment:
+      STORE_DB_PATH: /data/store.db
+      STORE_FILES_DIR: /data/files
+      STORE_MAX_UPLOAD_BYTES: "20971520"
+    volumes:
+      - store_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  file-analysis:
+    build: ./file_analysis
+    container_name: vyshbuild-file-analysis
+    environment:
+      ANALYSIS_DB_PATH: /data/reports.db
+      ANALYSIS_STORE_URL: http://file-store:8000
+      ANALYSIS_CONNECT_TIMEOUT: "3"
+      ANALYSIS_READ_TIMEOUT: "20"
+      ANALYSIS_MAX_DOWNLOAD_BYTES: "67108864"
+    volumes:
+      - analysis_data:/data
+    depends_on:
+      - file-store
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    container_name: vyshbuild-gateway
+    ports:
+      - "${GATEWAY_PORT:-18083}:8000"
+    environment:
+      GATEWAY_DB_PATH: /data/gateway.db
+      GATEWAY_STORE_URL: http://file-store:8000
+      GATEWAY_ANALYSIS_URL: http://file-analysis:8000
+      GATEWAY_CONNECT_TIMEOUT: "3"
+      GATEWAY_STORE_TIMEOUT: "30"
+      GATEWAY_ANALYSIS_TIMEOUT: "60"
+      GATEWAY_HEALTH_TIMEOUT: "2"
+      GATEWAY_MAX_UPLOAD_BYTES: "20971520"
+    volumes:
+      - gateway_data:/data
+    depends_on:
+      - file-store
+      - file-analysis
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  store_data:
+  analysis_data:
+  gateway_data:
