@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Отчёт {{ report.report_id }}{% endblock %}
+{% block content %}
+<div class="card {{ 'ok' if report.success else 'fail' }}">
+  <div class="verdict">{{ verdict }}</div>
+  <dl class="meta">
+    <dt>Студент</dt><dd>{{ report.student }}</dd>
+    <dt>Задание</dt><dd>{{ report.assignment }}</dd>
+    <dt>Файл</dt><dd>{{ report.filename }}</dd>
+    <dt>Язык</dt><dd>{{ report.language_label }}</dd>
+    <dt>Размер</dt><dd>{{ report.stats.size_human }}, файлов: {{ report.stats.files_total }}</dd>
+    <dt>Время проверки (UTC)</dt><dd>{{ report.created_at }}</dd>
+    <dt>Сдача</dt><dd>/submissions/{{ report.submission_id }}</dd>
+    <dt>Файл в хранилище</dt><dd><a href="/artifacts/{{ report.artifact_id }}/content">{{ report.artifact_id }}</a></dd>
+  </dl>
+  <p class="summary">{{ report.summary }}</p>
+  <h2>Проверки</h2>
+  <ul class="checks">
+    {% for check in report.checks %}
+    <li class="check {{ check.status }}">
+      <span class="mark">{{ marks[check.status] }}</span>
+      <div>
+        <strong>{{ check.title }}</strong>{% if check.required %}<span class="req">обязательная</span>{% endif %}
+        <div class="detail">{{ check.detail }}</div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p><a href="/dashboard">Назад к дашборду</a> | <a href="/reports/{{ report.report_id }}">Отчёт в JSON</a></p>
+</div>
+{% endblock %}

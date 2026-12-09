@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ВышBuild{% endblock %}</title>
+  <style>
+    :root { --ok: #1b7f3b; --fail: #b3261e; --warn: #9a6700; --skip: #6b7280; --line: #e5e7eb; --muted: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: #f6f7f9; color: #111827; font: 16px/1.5 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    nav { max-width: 900px; margin: 0 auto 16px; font-size: 14px; }
+    nav a { margin-right: 16px; color: #1d4ed8; text-decoration: none; }
+    h1 { font-size: 24px; margin: 0 0 16px; }
+    h2 { font-size: 18px; margin: 24px 0 10px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px 32px; }
+    .verdict { font-size: 26px; font-weight: 700; letter-spacing: 0.5px; padding: 12px 16px; border-radius: 8px; color: #fff; }
+    .card.ok .verdict { background: var(--ok); }
+    .card.fail .verdict { background: var(--fail); }
+    .meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 20px 0; }
+    .meta dt { color: var(--muted); }
+    .meta dd { margin: 0; word-break: break-word; }
+    .summary { font-size: 17px; }
+    .checks { list-style: none; padding: 0; margin: 0; }
+    .check { display: flex; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+    .check.failed { border-color: #f1b7b3; }
+    .mark { flex: none; width: 52px; font-weight: 700; text-align: center; border-radius: 6px; padding: 2px 0; font-size: 13px; }
+    .check.passed .mark { background: #e3f4e8; color: var(--ok); }
+    .check.failed .mark { background: #fbe3e1; color: var(--fail); }
+    .check.warning .mark { background: #fff4d1; color: var(--warn); }
+    .check.skipped .mark { background: #eceff3; color: var(--skip); }
+    .req { margin-left: 10px; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; }
+    .detail { color: #374151; margin-top: 2px; word-break: break-word; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; background: #fafafa; }
+    td a { color: #1d4ed8; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .badge.success { background: #e3f4e8; color: var(--ok); }
+    .badge.failed { background: #fbe3e1; color: var(--fail); }
+    .badge.store_failed, .badge.analysis_failed { background: #fff4d1; color: var(--warn); }
+    .badge.received, .badge.stored { background: #eceff3; color: var(--skip); }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 22px; }
+    .stat { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 18px; min-width: 110px; }
+    .stat .num { display: block; font-size: 26px; font-weight: 700; }
+    .stat .label { color: var(--muted); font-size: 13px; }
+    .muted { color: var(--muted); font-size: 13px; word-break: break-word; }
+    footer { max-width: 900px; margin: 24px auto 0; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/dashboard">Дашборд</a>
+    <a href="/docs">Swagger</a>
+    <a href="/health">Health</a>
+  </nav>
+  <main class="wrap">{% block content %}{% endblock %}</main>
+  <footer>ВышBuild: проверка сдач на сборку. Если зелёное, можно спать.</footer>
+</body>
+</html>

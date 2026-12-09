@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<section class="stats">
+  <div class="stat"><span class="num">{{ summary.total }}</span><span class="label">сдач</span></div>
+  <div class="stat"><span class="num">{{ summary.success }}</span><span class="label">собралось</span></div>
+  <div class="stat"><span class="num">{{ summary.failed }}</span><span class="label">не собралось</span></div>
+  <div class="stat"><span class="num">{{ summary.pending }}</span><span class="label">в обработке</span></div>
+  <div class="stat"><span class="num">{{ summary.store_failed + summary.analysis_failed }}</span><span class="label">ошибки сервисов</span></div>
+  <div class="stat"><span class="num">{{ summary.success_rate }}%</span><span class="label">успешных среди проверенных</span></div>
+</section>
+
+{% if assignments %}
+<h2>Задания</h2>
+<table>
+  <thead><tr><th>Задание</th><th>Сдач</th><th>Собралось</th><th>Не собралось</th><th>В обработке</th><th>Ошибки сервисов</th><th></th></tr></thead>
+  <tbody>
+    {% for item in assignments %}
+    <tr>
+      <td>{{ item.summary.assignment }}</td>
+      <td>{{ item.summary.total }}</td>
+      <td>{{ item.summary.success }}</td>
+      <td>{{ item.summary.failed }}</td>
+      <td>{{ item.summary.pending }}</td>
+      <td>{{ item.summary.store_failed + item.summary.analysis_failed }}</td>
+      <td><a href="{{ item.dashboard_url }}">открыть</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Сдачи</h2>
+<table>
+  <thead>
+    <tr><th>Студент</th><th>Задание</th><th>Файл</th><th>Время (UTC)</th><th>Статус</th><th>Ссылки</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.out.student }}</td>
+      <td>{{ row.out.assignment }}</td>
+      <td>{{ row.out.filename }}</td>
+      <td>{{ row.out.created_at }}</td>
+      <td>
+        <span class="badge {{ row.out.status }}">{{ row.status_label }}</span>
+        {% if row.out.error_message %}<div class="muted">{{ row.out.error_message }}</div>{% endif %}
+      </td>
+      <td>
+        {% if row.out.report_id %}<a href="{{ row.out.links.report_card }}">карточка</a>{% endif %}
+        {% if row.out.artifact_id %}<a href="{{ row.out.links.artifact_content }}">файл</a>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Сдач пока нет. Отправьте работу через POST /submissions.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

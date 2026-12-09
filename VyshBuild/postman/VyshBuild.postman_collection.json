@@ -1,0 +1,292 @@
+{
+  "info": {
+    "name": "VyshBuild",
+    "description": "ВышBuild: приём домашних работ «на сборку». Коллекция покрывает все ключевые API Gateway.\n\nПеред запуском: docker compose up --build, затем python examples/make_samples.py, чтобы появились файлы примеров в examples/samples.\nЕсли Postman не найдёт файл в теле запроса, выберите его вручную (кнопка Select Files у поля file).\nПорядок: 1 (зелёная сдача) сохраняет submission_id, artifact_id и report_id в переменные коллекции, дальше идут запросы с ними.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:18083" },
+    { "key": "student", "value": "Иванов Иван" },
+    { "key": "assignment", "value": "hw-1" },
+    { "key": "submission_id", "value": "" },
+    { "key": "artifact_id", "value": "" },
+    { "key": "report_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+        "description": "Живость шлюза и состояние Store и Analysis."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('gateway is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Submit submission (green)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "student", "value": "{{student}}", "type": "text" },
+            { "key": "assignment", "value": "{{assignment}}", "type": "text" },
+            { "key": "file", "type": "file", "src": "examples/samples/ok_python.zip" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/submissions", "host": ["{{base_url}}"], "path": ["submissions"] },
+        "description": "Сценарий сдачи: Gateway регистрирует сдачу, сохраняет файл в Store, синхронно запускает Analysis и возвращает 201 с отчётом. Ожидаемый ответ: 201, status success."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "pm.test('build passed', () => pm.expect(body.status).to.eql('success'));",
+              "pm.collectionVariables.set('submission_id', body.submission_id);",
+              "pm.collectionVariables.set('artifact_id', body.artifact.artifact_id);",
+              "pm.collectionVariables.set('report_id', body.report.report_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Submit submission (red: readme only)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "student", "value": "Петров Пётр", "type": "text" },
+            { "key": "assignment", "value": "{{assignment}}", "type": "text" },
+            { "key": "file", "type": "file", "src": "examples/samples/readme_only.zip" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/submissions", "host": ["{{base_url}}"], "path": ["submissions"] },
+        "description": "Архив из одного README. Сдача принята (201), но проверка не пройдена: status failed, success false, в отчёте сказано, что исходный код не найден."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "pm.test('build failed', () => pm.expect(body.status).to.eql('failed'));",
+              "pm.test('source code check failed', () => pm.expect(body.report.checks.find(c => c.id === 'source_code').status).to.eql('failed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 List submissions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/submissions?assignment={{assignment}}&limit=50&offset=0",
+          "host": ["{{base_url}}"],
+          "path": ["submissions"],
+          "query": [
+            { "key": "assignment", "value": "{{assignment}}" },
+            { "key": "limit", "value": "50" },
+            { "key": "offset", "value": "0" }
+          ]
+        },
+        "description": "Реестр сдач с фильтрами по заданию, студенту и статусу, с пагинацией."
+      }
+    },
+    {
+      "name": "05 Get submission",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/submissions/{{submission_id}}", "host": ["{{base_url}}"], "path": ["submissions", "{{submission_id}}"] },
+        "description": "Одна сдача: кто, когда, задание, статус, связи с файлом и отчётом."
+      }
+    },
+    {
+      "name": "06 Assignment reports",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/assignments/{{assignment}}/reports", "host": ["{{base_url}}"], "path": ["assignments", "{{assignment}}", "reports"] },
+        "description": "Для преподавателя: статусы и признак успешной проверки по всем сдачам задания."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('every report has success flag', () => pm.response.json().reports.every(r => r.success !== undefined));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Assignment summary",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/assignments/{{assignment}}/summary", "host": ["{{base_url}}"], "path": ["assignments", "{{assignment}}", "summary"] },
+        "description": "Сводка по заданию: всего сдач, success, failed, pending, store_failed, analysis_failed, success_rate."
+      }
+    },
+    {
+      "name": "08 Get report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/reports/{{report_id}}", "host": ["{{base_url}}"], "path": ["reports", "{{report_id}}"] },
+        "description": "Подробный отчёт Analysis: статус, язык, список проверок с пояснениями, статистика."
+      }
+    },
+    {
+      "name": "09 Artifact metadata",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/artifacts/{{artifact_id}}", "host": ["{{base_url}}"], "path": ["artifacts", "{{artifact_id}}"] },
+        "description": "Метаданные файла из Store: имя, размер, sha256."
+      }
+    },
+    {
+      "name": "10 Download artifact",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/artifacts/{{artifact_id}}/content", "host": ["{{base_url}}"], "path": ["artifacts", "{{artifact_id}}", "content"] },
+        "description": "Содержимое файла, отдаётся как attachment (Send and Download)."
+      }
+    },
+    {
+      "name": "11 Report card (HTML)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/reports/{{report_id}}/card", "host": ["{{base_url}}"], "path": ["reports", "{{report_id}}", "card"] },
+        "description": "Визуализация отчёта: HTML-карточка с вердиктом и списком проверок. Удобнее открыть в браузере."
+      }
+    },
+    {
+      "name": "12 Dashboard (HTML)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/assignments/{{assignment}}/dashboard", "host": ["{{base_url}}"], "path": ["assignments", "{{assignment}}", "dashboard"] },
+        "description": "Дашборд преподавателя по заданию: сводка и таблица сдач со статусами. Общий дашборд по всем заданиям: {{base_url}}/dashboard."
+      }
+    },
+    {
+      "name": "13 Validation error",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "student", "value": "Иванов Иван", "type": "text" },
+            { "key": "assignment", "value": "hw/1", "type": "text" },
+            { "key": "file", "type": "file", "src": "examples/samples/main.py" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/submissions", "host": ["{{base_url}}"], "path": ["submissions"] },
+        "description": "Недопустимое задание: ожидается 422 VALIDATION_ERROR с кодом и текстом."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 422', () => pm.response.to.have.status(422));",
+              "pm.test('error code', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Store is down",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "student", "value": "Сидоров Сидор", "type": "text" },
+            { "key": "assignment", "value": "{{assignment}}", "type": "text" },
+            { "key": "file", "type": "file", "src": "examples/samples/ok_python.zip" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/submissions", "host": ["{{base_url}}"], "path": ["submissions"] },
+        "description": "Демонстрация отказа Store. Перед запросом: docker compose stop file-store. Ожидается 503 STORE_UNAVAILABLE с submission_id; сдача останется в реестре со статусом store_failed. После: docker compose start file-store."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 503', () => pm.response.to.have.status(503));",
+              "pm.test('clear error code', () => pm.expect(pm.response.json().error.code).to.eql('STORE_UNAVAILABLE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Analysis is down",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "student", "value": "Сидоров Сидор", "type": "text" },
+            { "key": "assignment", "value": "{{assignment}}", "type": "text" },
+            { "key": "file", "type": "file", "src": "examples/samples/ok_python.zip" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/submissions", "host": ["{{base_url}}"], "path": ["submissions"] },
+        "description": "Демонстрация отказа Analysis. Перед запросом: docker compose stop file-analysis. Ожидается 503 ANALYSIS_UNAVAILABLE с artifact_id: файл уже сохранён в Store и скачивается. После: docker compose start file-analysis."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 503', () => pm.response.to.have.status(503));",
+              "pm.test('clear error code', () => pm.expect(pm.response.json().error.code).to.eql('ANALYSIS_UNAVAILABLE'));",
+              "pm.test('artifact id is returned', () => pm.expect(pm.response.json().error.details.artifact_id).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
